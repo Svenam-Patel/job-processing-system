@@ -39,7 +39,7 @@ Client (Browser UI) → Flask API → Task Queue → Worker Thread → Result St
 
 ---
 
-## ▶️ How to Run
+## How to Run
 
 ```bash
 pip install flask
