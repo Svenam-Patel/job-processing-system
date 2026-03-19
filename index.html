@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Job Processing System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="h-screen flex items-center justify-center bg-cover bg-center"
+style="background-image: url('https://images.unsplash.com/photo-1550751827-4bd374c3f58b');">
+
+  <div class="backdrop-blur-lg bg-black/60 p-8 rounded-2xl shadow-2xl w-96 text-center border border-gray-700">
+    
+    <h1 class="text-2xl font-bold mb-4 text-white">⚙️ Job Processing System</h1>
+    
+    <input id="data" type="text"
+      placeholder="Enter task (e.g. Generate report)"
+      class="w-full p-3 rounded-lg bg-gray-800 text-white mb-4 outline-none"
+    />
+
+    <button onclick="submitJob()"
+      class="w-full bg-blue-500 hover:bg-blue-600 p-3 rounded-lg font-semibold">
+      Submit Job
+    </button>
+
+    <div id="jobId" class="mt-4 text-xs text-gray-300 break-words"></div>
+
+    <div class="mt-4">
+      <div id="status" class="text-lg font-semibold text-white"></div>
+      <div id="result" class="text-sm text-gray-300 mt-2"></div>
+    </div>
+
+    <div id="loader" class="mt-4 hidden">
+      <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto"></div>
+    </div>
+
+    <!-- HISTORY -->
+    <h3 class="mt-6 text-lg font-semibold text-white">Job History</h3>
+    <div id="history" class="text-sm text-gray-300 mt-2 max-h-32 overflow-y-auto"></div>
+
+  </div>
+
+<script>
+let jobId = null;
+
+function submitJob() {
+  const data = document.getElementById("data").value;
+
+  fetch("/submit", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({data})
+  })
+  .then(res => res.json())
+  .then(res => {
+    jobId = res.job_id;
+    document.getElementById("jobId").innerText = "Job ID: " + jobId;
+    document.getElementById("status").innerText = "Queued...";
+    document.getElementById("result").innerText = "";
+    document.getElementById("loader").classList.remove("hidden");
+    checkStatus();
+  });
+}
+
+function checkStatus() {
+  fetch("/status/" + jobId)
+  .then(res => res.json())
+  .then(res => {
+    document.getElementById("status").innerText = "Status: " + res.status;
+
+    if (res.status !== "completed") {
+      setTimeout(checkStatus, 1500);
+    } else {
+      document.getElementById("loader").classList.add("hidden");
+      document.getElementById("result").innerText = "Result: " + res.result;
+      loadHistory();
+    }
+  });
+}
+
+function loadHistory() {
+  fetch("/all-jobs")
+  .then(res => res.json())
+  .then(data => {
+    let html = "";
+    for (let id in data) {
+      html += `<div class="border-b border-gray-600 py-1">
+        ${id.slice(0,8)} - ${data[id].status}
+      </div>`;
+    }
+    document.getElementById("history").innerHTML = html;
+  });
+}
+</script>
+
+</body>
+</html>
